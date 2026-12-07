@@ -4,6 +4,6 @@ spring:
   profiles:
     default: local
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:19094}
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:19094,localhost:19096}
 server:
   port: 8094

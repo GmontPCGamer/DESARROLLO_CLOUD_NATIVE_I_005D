@@ -32,7 +32,7 @@ class ReviewEventPublisherTest {
     doThrow(new IllegalStateException("disk unavailable")).when(kafka).enqueue(anyString(), anyString());
     new ReviewEventPublisher(rabbit, kafka, JsonMapper.builder().findAndAddModules().build())
         .published("user", 1L, 42L, 5);
-    verify(rabbit).convertAndSend(eq(RabbitConfig.NOTIFICATIONS_EXCHANGE),
-        eq(RabbitConfig.NOTIFICATIONS_ROUTING_KEY), any(ReviewNotice.class));
+    verify(rabbit).convertAndSend(eq(com.cloudnative.messaging.MessagingNames.NOTIFICATIONS_TOPIC_EXCHANGE),
+        eq(com.cloudnative.messaging.MessagingNames.REVIEW_NOTIFICATION_KEY), any(ReviewNotice.class));
   }
 }

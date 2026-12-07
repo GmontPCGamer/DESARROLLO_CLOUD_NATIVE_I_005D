@@ -43,14 +43,14 @@ export SPRING_RABBITMQ_HOST="${SPRING_RABBITMQ_HOST:-localhost}"
 export SPRING_RABBITMQ_PORT="${SPRING_RABBITMQ_PORT:-5672}"
 export SPRING_RABBITMQ_USERNAME="${SPRING_RABBITMQ_USERNAME:-nexotech}"
 export SPRING_RABBITMQ_PASSWORD="${SPRING_RABBITMQ_PASSWORD:-local-dev-only}"
-export SPRING_KAFKA_BOOTSTRAP_SERVERS="${SPRING_KAFKA_BOOTSTRAP_SERVERS:-localhost:19092,localhost:19094}"
+export SPRING_KAFKA_BOOTSTRAP_SERVERS="${SPRING_KAFKA_BOOTSTRAP_SERVERS:-localhost:19092,localhost:19094,localhost:19096}"
 
-export APP_KAFKA_REPLICAS="${APP_KAFKA_REPLICAS:-2}"
+export APP_KAFKA_REPLICAS="${APP_KAFKA_REPLICAS:-3}"
 
 if [[ "${START_LOCAL_BROKERS:-true}" == "true" ]]; then
   command -v docker >/dev/null 2>&1 || { echo "Docker no está disponible; configura START_LOCAL_BROKERS=false para brokers externos"; exit 1; }
   echo "Levantando Kafka y RabbitMQ…"
-  docker compose -f "$ROOT/docker-compose.yml" up -d --wait --wait-timeout 120 zookeeper kafka1 kafka2 kafka-ui rabbitmq rabbitmq2
+  docker compose -f "$ROOT/docker-compose.yml" up -d --wait --wait-timeout 120 zookeeper kafka1 kafka2 kafka3 kafka-ui rabbitmq rabbitmq2
 else
   echo "Usando brokers externos configurados por variables de entorno"
 fi

@@ -58,7 +58,7 @@ export class StreamsAdmin implements OnInit {
     const name=this.topicName().trim();
     if (!name.startsWith('demo.')) { this.error.set('Usa el prefijo demo. para los topics de prueba.'); return; }
     this.mutate(this.http.post(this.base+'/kafka/topics',{
-      name, partitions:3, replicas:2, config:{'cleanup.policy':'delete','retention.ms':String(this.retentionHours()*3600000)}
+      name, partitions:3, replicas:3, config:{'cleanup.policy':'delete','retention.ms':String(this.retentionHours()*3600000)}
     }), 'Topic creado');
   }
   protected inspect(topic: Topic): void {
