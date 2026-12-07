@@ -3,6 +3,7 @@ package com.cloudnative.notification.messaging;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.AcknowledgeMode;
@@ -36,6 +37,16 @@ public class RabbitConfig {
   @Bean
   public DirectExchange notificationsExchange() {
     return new DirectExchange(NOTIFICATIONS_EXCHANGE, true, false);
+  }
+
+  @Bean
+  public TopicExchange notificationsTopicExchange() {
+    return new TopicExchange(MessagingNames.NOTIFICATIONS_TOPIC_EXCHANGE, true, false);
+  }
+
+  @Bean
+  public Binding reviewNotificationsBinding(Queue notificationsQueue, TopicExchange notificationsTopicExchange) {
+    return BindingBuilder.bind(notificationsQueue).to(notificationsTopicExchange).with("notification.review.*");
   }
 
   @Bean

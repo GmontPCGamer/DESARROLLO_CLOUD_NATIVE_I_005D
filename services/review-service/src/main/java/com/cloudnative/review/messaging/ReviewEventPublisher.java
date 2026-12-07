@@ -1,6 +1,7 @@
 package com.cloudnative.review.messaging;
 
 import com.cloudnative.messaging.ReviewCreated;
+import com.cloudnative.messaging.MessagingNames;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +33,7 @@ public class ReviewEventPublisher {
         "REVIEW");
     try {
       rabbitTemplate.convertAndSend(
-          RabbitConfig.NOTIFICATIONS_EXCHANGE, RabbitConfig.NOTIFICATIONS_ROUTING_KEY, notice);
+          MessagingNames.NOTIFICATIONS_TOPIC_EXCHANGE, MessagingNames.REVIEW_NOTIFICATION_KEY, notice);
       log.info("Reseña publicada encolada productId={} userId={}", productId, userId);
     } catch (RuntimeException ex) {
       log.warn("La reseña se guardó, pero no se publicó el aviso: {}", ex.getMessage());

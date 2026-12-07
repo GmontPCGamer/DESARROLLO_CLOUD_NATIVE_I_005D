@@ -23,7 +23,7 @@ fi
 export KAFKA_UI_USERNAME="${SPRING_RABBITMQ_USERNAME:?}"
 export KAFKA_UI_PASSWORD="${SPRING_RABBITMQ_PASSWORD:?}"
 COMPOSE=(docker compose -p nexotech-ep3 -f "$RELEASE/docker-compose.yml")
-"${COMPOSE[@]}" pull zookeeper kafka1 kafka2 kafka-ui >/dev/null 2>&1
+"${COMPOSE[@]}" pull zookeeper kafka1 kafka2 kafka3 kafka-ui >/dev/null 2>&1
 bash "$RELEASE/configure-offers-postgres.sh"
 SERVICES=(catalog cart order notification inventory payment shipping review offer sales-analytics kafka-admin rabbit-admin backend)
 # Se detiene sólo esta aplicación y después de descargar todas las imágenes.
@@ -31,17 +31,17 @@ for svc in "${SERVICES[@]}"; do
   name="$svc-service"; [[ "$svc" == backend ]] && name=backend
   systemctl stop "nexotech-$name" 2>/dev/null || true
 done
-"${COMPOSE[@]}" up -d --wait --wait-timeout 180 zookeeper kafka1 kafka2
+"${COMPOSE[@]}" up -d --wait --wait-timeout 180 zookeeper kafka1 kafka2 kafka3
 mkdir -p "$ROOT/data"
 chown ec2-user:ec2-user "$ROOT/data"
 chmod 700 "$ROOT/data"
-# Crea los dos topics de negocio y sus DLT con tres particiones y dos réplicas.
+# Crea los dos topics de negocio y sus DLT con tres particiones y tres réplicas.
 for topic in nexotech.review-created nexotech.review-created.DLT nexotech.order-confirmed nexotech.order-confirmed.DLT; do
   retention=604800000
   [[ "$topic" == nexotech.review-created ]] && retention=-1
   [[ "$topic" == *.DLT ]] && retention=1209600000
   "${COMPOSE[@]}" exec -T kafka1 kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists \
-    --topic "$topic" --partitions 3 --replication-factor 2 --config cleanup.policy=delete --config retention.ms="$retention"
+    --topic "$topic" --partitions 3 --replication-factor 3 --config cleanup.policy=delete --config retention.ms="$retention"
 done
 # Migra el historial del Kafka anterior sin borrar su contenedor ni sus volúmenes.
 if [[ ! -f "$ROOT/data/migration-kraft-to-zookeeper.done" ]] && docker container inspect nexotech-kafka >/dev/null 2>&1; then
@@ -63,12 +63,13 @@ if [[ ! -f "$ROOT/data/migration-kraft-to-zookeeper.done" ]] && docker container
   touch "$ROOT/data/migration-kraft-to-zookeeper.done"
   docker stop nexotech-kafka >/dev/null
 fi
+bash "$RELEASE/configure-kafka-replicas.sh" "$RELEASE/docker-compose.yml"
 "${COMPOSE[@]}" up -d kafka-ui
 [[ -f "$RELEASE/env.previous.sh" ]] || cp -p "$ROOT/env.sh" "$RELEASE/env.previous.sh"
 chmod 600 "$RELEASE/env.previous.sh"
 cat >> "$ROOT/env.sh" <<'ENV'
-export SPRING_KAFKA_BOOTSTRAP_SERVERS=localhost:19092,localhost:19094
-export APP_KAFKA_REPLICAS=2
+export SPRING_KAFKA_BOOTSTRAP_SERVERS=localhost:19092,localhost:19094,localhost:19096
+export APP_KAFKA_REPLICAS=3
 export OFFERS_URL=http://127.0.0.1:8091
 export ANALYTICS_URL=http://127.0.0.1:8092
 export KAFKA_ADMIN_URL=http://127.0.0.1:8094

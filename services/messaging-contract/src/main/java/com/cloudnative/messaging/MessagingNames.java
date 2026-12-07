@@ -8,6 +8,9 @@ import java.util.Set;
  */
 public final class MessagingNames {
 
+  public static final String NOTIFICATIONS_TOPIC_EXCHANGE = "nexotech.notifications.topic";
+  public static final String REVIEW_NOTIFICATION_KEY = "notification.review.created";
+
   public static final String NOTIFICATIONS = "nexotech.notifications";
   public static final String NOTIFICATIONS_EXCHANGE = "nexotech.notifications.exchange";
   public static final String NOTIFICATIONS_ROUTING_KEY = "notification.user";
@@ -34,6 +37,7 @@ public final class MessagingNames {
     return Set.of(
         NOTIFICATIONS,
         NOTIFICATIONS_EXCHANGE,
+        NOTIFICATIONS_TOPIC_EXCHANGE,
         NOTIFICATIONS_DLX,
         NOTIFICATIONS_DLQ,
         SHIPMENTS,

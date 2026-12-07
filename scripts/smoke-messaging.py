@@ -75,7 +75,7 @@ if '--all-flows' in __import__('sys').argv:
     eventually(analytics_received)
     eventually(lambda:any(n['type']=='ORDER' for n in call('/notifications')[1]))
     topic='demo.smoke-'+str(uuid.uuid4())[:8]
-    assert call('/admin/kafka/topics',{'name':topic,'partitions':3,'replicas':2,'config':{'retention.ms':'3600000'}})[0] == 200
+    assert call('/admin/kafka/topics',{'name':topic,'partitions':3,'replicas':3,'config':{'retention.ms':'3600000'}})[0] == 200
     eventually(lambda:any(t['name']==topic for t in call('/admin/kafka/topics')[1]))
     assert call('/admin/kafka/topics/'+topic,{'partitions':4,'config':{'retention.ms':'7200000'}},method='PATCH')[0]==200
     assert call('/admin/kafka/topics/'+topic+'/config')[1]['retention.ms']=='7200000'

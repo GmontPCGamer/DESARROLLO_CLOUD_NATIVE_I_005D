@@ -49,7 +49,7 @@ Angular usa MSAL con el flujo de código de autorización y PKCE. Envía el toke
 
 ### RabbitMQ
 
-Tras confirmar un pedido, se publican mensajes para los tres flujos operativos. Las reseñas y los despachos también generan avisos. Las colas tienen exchanges directos y rutas de mensajes fallidos (DLX y DLQ). Los consumidores confirman el procesamiento con ACK.
+Tras confirmar un pedido, se publican mensajes para los tres flujos operativos. Las reseñas y los despachos también generan avisos. Las compras usan exchanges directos. Los avisos de reseñas usan el exchange topic nexotech.notifications.topic, con routing key notification.review.created y binding notification.review.* hacia la misma cola de avisos. Las colas tienen exchanges directos y rutas de mensajes fallidos (DLX y DLQ). Los consumidores confirman el procesamiento con ACK.
 
 | Cola | Routing key | Resultado |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Tras confirmar un pedido, se publican mensajes para los tres flujos operativos. 
 
 ### Kafka
 
-El clúster usa ZooKeeper y dos brokers. Cada topic de negocio tiene tres particiones y dos réplicas en el despliegue. Los consumidores reintentan fallos y derivan mensajes inválidos a los topics `.DLT` correspondientes.
+El clúster usa ZooKeeper y tres brokers. Cada topic de negocio tiene tres particiones y tres réplicas en el despliegue. Cada broker tiene un límite de memoria de 1 GB; sus comprobaciones de salud usan un heap máximo de 64 MB y se ejecutan cada 30 segundos para reducir el consumo durante el monitoreo. Los consumidores reintentan fallos y derivan mensajes inválidos a los topics `.DLT` correspondientes.
 
 | Topic | Productor | Consumidor | Entrada y salida |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ bash scripts/start-all.sh local
 python3 scripts/smoke-messaging.py --all-flows --restart-offers --restart-analytics
 ```
 
-El script levanta ambos brokers Kafka, ZooKeeper, Kafka UI y los dos nodos RabbitMQ, instala el contrato compartido, compila con pruebas y arranca los 13 procesos. El perfil `local` acepta JWT de desarrollo y el script de prueba genera su propio token. Para iniciar sesión desde Angular con Microsoft, usa `bash scripts/start-all.sh azuread` con una cuenta Duoc autorizada y el retorno de desarrollo registrado en Entra.
+El script levanta los tres brokers Kafka, ZooKeeper, Kafka UI y los dos nodos RabbitMQ, instala el contrato compartido, compila con pruebas y arranca los 13 procesos. El perfil `local` acepta JWT de desarrollo y el script de prueba genera su propio token. Para iniciar sesión desde Angular con Microsoft, usa `bash scripts/start-all.sh azuread` con una cuenta Duoc autorizada y el retorno de desarrollo registrado en Entra.
 
 En otra terminal:
 
@@ -140,7 +140,7 @@ curl -fsS "$BASE/api/public/offers"
 curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/me" # 401 sin token
 ```
 
-Las pruebas cubren publicación y consumo, mensajes inválidos hacia DLT, reparto de particiones entre dos consumidores, deduplicación, persistencia y reenvío tras fallos del broker. En la demo se comprobaron el login Entra, CORS, una reseña, una compra simulada, la actualización del panel de ventas y los ACK de RabbitMQ para pago y despacho. Kafka UI mostró los dos brokers y sus métricas.
+Las pruebas cubren publicación y consumo, mensajes inválidos hacia DLT, reparto de particiones entre dos consumidores, deduplicación, persistencia y reenvío tras fallos del broker. En la demo se comprobaron el login Entra, CORS, una reseña, una compra simulada, la actualización del panel de ventas y los ACK de RabbitMQ para pago y despacho. Kafka UI muestra los tres brokers y sus métricas.
 
 La demo conserva parte del estado operativo en memoria. Reiniciar los servicios puede reiniciar carritos, pedidos o reseñas, según el servicio. Ofertas y analítica conservan sus proyecciones en disco. Pedidos y reseñas guardan los eventos pendientes en disco y reintentan su envío a Kafka hasta recibir confirmación. El registro de la operación de negocio y su encolado siguen siendo escrituras separadas. Los consumidores deduplican por ID para tolerar reenvíos. RabbitMQ mantiene su propio flujo de publicación.
 
@@ -165,4 +165,4 @@ bash scripts/kafka-consumer-groups.sh reset demo.consumidor demo.eventos --confi
 
 Para ensayar el reinicio, crea antes el topic de prueba y consume al menos un mensaje con ese grupo. Detén el consumidor antes de aplicar el cambio. `inspect` muestra offsets y lag. En EC2, `KAFKA_COMPOSE_FILE` puede indicar la ruta al Compose de la instalación.
 
-En un entorno local de prueba, usa `KAFKA_UI_READONLY=false docker compose up -d kafka-ui` para demostrar la administración desde Kafka UI.
+Kafka UI permite administrar tópicos mediante una sesión autenticada. Para actualizar una instalación anterior conservando sus registros, levanta los tres brokers y ejecuta `bash scripts/configure-kafka-replicas.sh`. El script migra las asignaciones de réplicas sin borrar los tópicos.
